@@ -140,6 +140,12 @@ function render({ job, quotes }) {
       <div class="job-meta">${meta}</div>
     </header>
     <div class="notice">${intro}</div>
+    ${job.status === 'completed' ? `
+    <div class="contact">
+      <span class="contact-title">How did it go?</span>
+      <span>Leave a verified review to help other people choose. Sign in or create a free account with the email you used for this job.</span>
+      <a href="/account.html?job=${encodeURIComponent(jobId)}">Leave a review</a>
+    </div>` : ''}
     <ul class="quotes">${quotes.map((q) => quoteCard(q, canAccept)).join('')}</ul>
   `;
 

@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0A2414">
+<meta name="robots" content="noindex">
+<title>Your account | Rubble</title>
+<meta name="description" content="Sign in to your Rubble customer account to review businesses you've hired.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=Inter:wght@700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --cream: #F7F5F0;
+    --charcoal: #0A2414;
+    --green: #125F2F;
+    --lime: #C1FF72;
+    --mid: #6B6B69;
+    --border: #E2DED7;
+    --white: #FFFFFF;
+    --gold: #D4A847;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'DM Sans', sans-serif; background: var(--cream); color: var(--charcoal); line-height: 1.5; min-height: 100vh; }
+  nav { background: var(--charcoal); height: 60px; display: flex; align-items: center; justify-content: space-between; padding: 0 24px; }
+  .logo { font-family: 'Inter', sans-serif; font-size: 22px; font-weight: 800; color: var(--white); letter-spacing: -0.5px; text-decoration: none; }
+  .logo span { color: var(--lime); }
+  .nav-out { background: none; border: 1px solid rgba(255,255,255,0.3); color: var(--white); border-radius: 8px; padding: 6px 14px; font: inherit; font-size: 14px; cursor: pointer; }
+  main { max-width: 680px; margin: 0 auto; padding: 32px 20px 64px; display: flex; flex-direction: column; gap: 24px; }
+
+  .eyebrow { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: var(--green); }
+  h1 { font-family: 'Inter', sans-serif; font-size: clamp(26px, 5vw, 34px); font-weight: 800; letter-spacing: -0.8px; line-height: 1.15; text-wrap: balance; }
+  h2 { font-family: 'Inter', sans-serif; font-size: 20px; font-weight: 800; letter-spacing: -0.3px; }
+  .lead { color: var(--mid); text-wrap: pretty; }
+  .head { display: flex; flex-direction: column; gap: 8px; }
+
+  .card { background: var(--white); border: 1.5px solid var(--border); border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 16px; }
+  .card.is-target { border-color: var(--green); box-shadow: 0 0 0 3px rgba(18,95,47,0.12); }
+  .notice { background: var(--white); border: 1px solid var(--border); border-radius: 12px; padding: 20px; color: var(--mid); }
+  .notice strong { color: var(--charcoal); }
+
+  .tabs { display: flex; gap: 4px; background: var(--cream); border-radius: 10px; padding: 4px; }
+  .tab { flex: 1; border: none; background: none; border-radius: 8px; padding: 10px; font: inherit; font-weight: 600; color: var(--mid); cursor: pointer; }
+  .tab[aria-selected="true"] { background: var(--white); color: var(--charcoal); box-shadow: 0 1px 2px rgba(10,36,20,0.08); }
+
+  form { display: flex; flex-direction: column; gap: 16px; }
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  .field label, .field legend { font-size: 14px; font-weight: 600; }
+  .hint { font-size: 13px; color: var(--mid); }
+  input[type="email"], input[type="password"], input[type="text"], textarea {
+    width: 100%; border: 1.5px solid var(--border); border-radius: 8px; padding: 11px 14px;
+    font: inherit; font-size: 15px; color: var(--charcoal); background: var(--white);
+  }
+  textarea { min-height: 140px; resize: vertical; }
+  input:focus, textarea:focus { outline: none; border-color: var(--green); }
+  fieldset { border: none; display: flex; flex-direction: column; gap: 6px; }
+
+  .stars-input { display: flex; flex-direction: row-reverse; justify-content: flex-end; gap: 4px; }
+  .stars-input input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  .stars-input label { font-size: 32px; line-height: 1; color: var(--border); cursor: pointer; padding: 0 2px; }
+  .stars-input input:checked ~ label,
+  .stars-input label:hover, .stars-input label:hover ~ label { color: var(--gold); }
+  .stars-input input:focus-visible + label { outline: 3px solid var(--green); outline-offset: 2px; border-radius: 4px; }
+
+  .btn { font-family: 'DM Sans', sans-serif; font-size: 15px; font-weight: 600; border-radius: 8px; padding: 12px 22px; cursor: pointer; border: none; align-self: flex-start; }
+  .btn-primary { background: var(--lime); color: var(--charcoal); }
+  .btn-primary:hover { background: #a8e85a; }
+  .btn:disabled { opacity: 0.6; cursor: wait; }
+  .btn:focus-visible, .tab:focus-visible, .nav-out:focus-visible { outline: 3px solid var(--green); outline-offset: 2px; }
+  .link-btn { background: none; border: none; padding: 0; font: inherit; color: var(--green); font-weight: 600; text-decoration: underline; cursor: pointer; align-self: flex-start; }
+
+  .error { color: #B42318; font-size: 14px; }
+  .success { color: var(--green); font-size: 14px; font-weight: 600; }
+
+  .job-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+  .job-title { font-weight: 700; font-size: 17px; }
+  .job-meta { font-size: 14px; color: var(--mid); }
+  .status { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; border-radius: 4px; padding: 3px 8px; background: #E8F5ED; color: var(--green); white-space: nowrap; }
+  .status.pending { background: #FBF3DF; color: #7A5A12; }
+  .status.rejected { background: #FBE9E7; color: #B42318; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+</style>
+</head>
+<body>
+<nav>
+  <a class="logo" href="/">rub<span>ble</span></a>
+  <button type="button" class="nav-out" id="signOutBtn" hidden>Sign out</button>
+</nav>
+
+<main id="app" aria-live="polite">
+  <p class="notice">Loading your account…</p>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SUPABASE_URL = 'https://bfekeamjuiytiiexbflt.supabase.co';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJmZWtlYW1qdWl5dGlpZXhiZmx0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODE2ODYwOTksImV4cCI6MjA5NzI2MjA5OX0.IrDAec0wXuuuWT7_ORGwSHtEAN-qnMz8WMr24rY5OKQ';
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+const app = document.getElementById('app');
+const signOutBtn = document.getElementById('signOutBtn');
+const targetJob = new URLSearchParams(location.search).get('job');
+const MIN_BODY = 50;
+const MAX_BODY = 1000;
+
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const date = (d) => d ? new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+
+const REVIEW_ERRORS = {
+  not_signed_in: 'Please sign in again.',
+  invalid_rating: 'Choose a star rating from 1 to 5.',
+  invalid_body: `Your review needs to be between ${MIN_BODY} and ${MAX_BODY} characters.`,
+  invalid_name: 'Enter the name to show with your review (up to 60 characters).',
+  links_not_allowed: 'Please remove any links from your review.',
+  not_eligible: 'This job isn’t eligible for a review.',
+  already_reviewed: 'You’ve already reviewed this job.',
+  own_business: 'You can’t review your own business.',
+  listing_unavailable: 'This business’s listing isn’t live right now, so it can’t be reviewed yet.',
+  rate_limited: 'You’ve submitted several reviews today. Please try again tomorrow.',
+  duplicate_text: 'You’ve already used this exact text in another review. Please write about this job.',
+};
+
+function errorMessage(err, map, fallback) {
+  const msg = (err && err.message) || '';
+  const key = Object.keys(map).find((k) => msg.includes(k));
+  return key ? map[key] : fallback;
+}
+
+function suggestedName(user) {
+  const full = (user.user_metadata && user.user_metadata.full_name) || '';
+  const parts = full.trim().split(/\s+/).filter(Boolean);
+  if (!parts.length) return '';
+  return parts.length > 1 ? `${parts[0]} ${parts[parts.length - 1][0].toUpperCase()}.` : parts[0];
+}
+
+function renderAuth(mode = 'signin', message = '') {
+  signOutBtn.hidden = true;
+  const isSignUp = mode === 'signup';
+  app.innerHTML = `
+    <header class="head">
+      <span class="eyebrow">Customer account</span>
+      <h1>${isSignUp ? 'Create your account' : 'Sign in to review your job'}</h1>
+      <p class="lead">Use the same email address you gave when you posted your job. We&apos;ll match it to the jobs you&apos;ve completed so you can leave a verified review.</p>
+    </header>
+    <section class="card">
+      <div class="tabs" role="tablist" aria-label="Account">
+        <button type="button" class="tab" role="tab" aria-selected="${!isSignUp}" data-mode="signin">Sign in</button>
+        <button type="button" class="tab" role="tab" aria-selected="${isSignUp}" data-mode="signup">Create account</button>
+      </div>
+      <form id="authForm" novalidate>
+        ${isSignUp ? `
+        <div class="field">
+          <label for="fullName">Your name</label>
+          <input type="text" id="fullName" autocomplete="name" maxlength="80" required>
+        </div>` : ''}
+        <div class="field">
+          <label for="email">Email address</label>
+          <input type="email" id="email" autocomplete="email" required>
+        </div>
+        <div class="field">
+          <label for="password">Password</label>
+          <input type="password" id="password" autocomplete="${isSignUp ? 'new-password' : 'current-password'}" minlength="8" required>
+          ${isSignUp ? '<span class="hint">At least 8 characters.</span>' : ''}
+        </div>
+        <p class="error" id="authError" ${message ? '' : 'hidden'}>${esc(message)}</p>
+        <button type="submit" class="btn btn-primary" id="authSubmit">${isSignUp ? 'Create account' : 'Sign in'}</button>
+        ${isSignUp ? '' : '<button type="button" class="link-btn" id="resetBtn">Forgotten your password?</button>'}
+      </form>
+    </section>
+    <p class="lead">Run a waste removal business? <a href="/dashboard.html" style="color:var(--green);font-weight:600;">Go to the business dashboard</a></p>
+  `;
+
+  app.querySelectorAll('[data-mode]').forEach((b) => b.addEventListener('click', () => renderAuth(b.dataset.mode)));
+  document.getElementById('authForm').addEventListener('submit', (e) => { e.preventDefault(); submitAuth(isSignUp); });
+  const resetBtn = document.getElementById('resetBtn');
+  if (resetBtn) resetBtn.addEventListener('click', sendReset);
+}
+
+function showAuthError(text) {
+  const el = document.getElementById('authError');
+  el.textContent = text;
+  el.hidden = false;
+}
+
+async function submitAuth(isSignUp) {
+  const email = document.getElementById('email').value.trim();
+  const password = document.getElementById('password').value;
+  const btn = document.getElementById('authSubmit');
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return showAuthError('Enter a valid email address.');
+  if (password.length < 8) return showAuthError('Your password needs at least 8 characters.');
+
+  btn.disabled = true;
+  if (isSignUp) {
+    const fullName = document.getElementById('fullName').value.trim();
+    if (!fullName) { btn.disabled = false; return showAuthError('Enter your name.'); }
+    const { data, error } = await sb.auth.signUp({
+      email, password,
+      options: {
+        emailRedirectTo: `${location.origin}/account.html${targetJob ? `?job=${encodeURIComponent(targetJob)}` : ''}`,
+        data: { account_type: 'customer', full_name: fullName.slice(0, 80) },
+      },
+    });
+    btn.disabled = false;
+    if (error) return showAuthError(error.message);
+    if (!data.session) {
+      app.innerHTML = `
+        <header class="head"><span class="eyebrow">Almost there</span><h1>Check your email</h1></header>
+        <div class="notice">We&apos;ve sent a confirmation link to <strong>${esc(email)}</strong>. Open it to finish creating your account, then you can leave your review.</div>`;
+      return;
+    }
+    return route();
+  }
+
+  const { error } = await sb.auth.signInWithPassword({ email, password });
+  btn.disabled = false;
+  if (error) return showAuthError(error.message.includes('Email not confirmed')
+    ? 'Please confirm your email first. Check your inbox for the link we sent.'
+    : 'That email and password don’t match an account.');
+  route();
+}
+
+async function sendReset() {
+  const email = document.getElementById('email').value.trim();
+  if (!email) return showAuthError('Enter your email address first, then choose “Forgotten your password?”.');
+  await sb.auth.resetPasswordForEmail(email, { redirectTo: `${location.origin}/account.html` });
+  const el = document.getElementById('authError');
+  el.className = 'success';
+  el.textContent = 'If that email has an account, we’ve sent a link to reset your password.';
+  el.hidden = false;
+}
+
+async function renderAccount(user) {
+  signOutBtn.hidden = false;
+  app.innerHTML = '<p class="notice">Finding your completed jobs…</p>';
+  const { data: jobs, error } = await sb.rpc('my_review_jobs');
+  if (error) {
+    app.innerHTML = '<div class="notice"><strong>We couldn&apos;t load your jobs.</strong> Please refresh the page to try again.</div>';
+    return;
+  }
+
+  const header = `
+    <header class="head">
+      <span class="eyebrow">Signed in as ${esc(user.email)}</span>
+      <h1>Your reviews</h1>
+      <p class="lead">You can review a business once you&apos;ve hired them through Rubble and confirmed the job went ahead. Reviews are checked by our team before they appear.</p>
+    </header>`;
+
+  if (!jobs.length) {
+    app.innerHTML = header + `
+      <div class="notice"><strong>No completed jobs found for ${esc(user.email)}.</strong>
+      Once you&apos;ve accepted a quote and confirmed the job went ahead, it will show up here. If you posted your job with a different email address, sign in with that one instead.</div>`;
+    return;
+  }
+
+  app.innerHTML = header + jobs.map((j) => jobCard(j, user)).join('');
+  jobs.filter((j) => j.can_review).forEach((j) => wireReviewForm(j.job_id));
+
+  const target = targetJob && document.getElementById(`job-${targetJob}`);
+  if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function jobCard(j, user) {
+  const title = `${esc(j.business_name)}`;
+  const meta = [j.waste_type, j.town, j.completed_at && `Completed ${date(j.completed_at)}`].filter(Boolean).map(esc).join(' · ');
+  const isTarget = targetJob && targetJob === j.job_id;
+  let body;
+
+  if (j.review_id) {
+    const label = { pending: 'Being checked', approved: 'Published', rejected: 'Not published' }[j.review_status] || j.review_status;
+    const note = {
+      pending: 'Thanks for your review. Our team checks every review before it goes live — this usually takes a day or two.',
+      approved: `Your ${j.review_rating}-star review is live on ${title}&apos;s listing.`,
+      rejected: 'Your review didn&apos;t meet our review guidelines, so it hasn&apos;t been published.',
+    }[j.review_status] || '';
+    body = `<div class="job-top"><div><p class="job-title">${title}</p><p class="job-meta">${meta}</p></div>
+      <span class="status ${esc(j.review_status)}">${esc(label)}</span></div><p class="job-meta">${note}</p>`;
+  } else if (!j.can_review) {
+    body = `<div class="job-top"><div><p class="job-title">${title}</p><p class="job-meta">${meta}</p></div></div>
+      <p class="job-meta">${esc(REVIEW_ERRORS[j.reason] || REVIEW_ERRORS.not_eligible)}</p>`;
+  } else {
+    const id = esc(j.job_id);
+    body = `
+      <div class="job-top"><div><h2>Review ${title}</h2><p class="job-meta">${meta}</p></div></div>
+      <form id="form-${id}" novalidate>
+        <fieldset>
+          <legend>Your rating</legend>
+          <div class="stars-input">
+            ${[5, 4, 3, 2, 1].map((n) => `
+              <input type="radio" name="rating-${id}" id="r${n}-${id}" value="${n}">
+              <label for="r${n}-${id}" title="${n} star${n > 1 ? 's' : ''}">★<span class="sr-only">${n} star${n > 1 ? 's' : ''}</span></label>`).join('')}
+          </div>
+        </fieldset>
+        <div class="field">
+          <label for="body-${id}">Your review</label>
+          <textarea id="body-${id}" maxlength="${MAX_BODY}" aria-describedby="count-${id}"
+            placeholder="How was the service? Did they turn up on time, and was the price what you were quoted?"></textarea>
+          <span class="hint" id="count-${id}">At least ${MIN_BODY} characters.</span>
+        </div>
+        <div class="field">
+          <label for="name-${id}">Name shown with your review</label>
+          <input type="text" id="name-${id}" maxlength="60" value="${esc(suggestedName(user))}" autocomplete="off">
+          <span class="hint">For example, your first name and last initial.</span>
+        </div>
+        <p class="error" id="err-${id}" hidden></p>
+        <button type="submit" class="btn btn-primary">Submit review</button>
+      </form>`;
+  }
+
+  return `<section class="card ${isTarget ? 'is-target' : ''}" id="job-${esc(j.job_id)}">${body}</section>`;
+}
+
+function wireReviewForm(jobId) {
+  const form = document.getElementById(`form-${jobId}`);
+  const body = document.getElementById(`body-${jobId}`);
+  const count = document.getElementById(`count-${jobId}`);
+  const err = document.getElementById(`err-${jobId}`);
+
+  body.addEventListener('input', () => {
+    const n = body.value.trim().length;
+    count.textContent = n < MIN_BODY ? `${MIN_BODY - n} more characters needed.` : `${n} / ${MAX_BODY} characters`;
+  });
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const picked = form.querySelector(`input[name="rating-${jobId}"]:checked`);
+    const text = body.value.trim();
+    const name = document.getElementById(`name-${jobId}`).value.trim();
+    const fail = (m) => { err.textContent = m; err.hidden = false; };
+    err.hidden = true;
+    if (!picked) return fail(REVIEW_ERRORS.invalid_rating);
+    if (text.length < MIN_BODY || text.length > MAX_BODY) return fail(REVIEW_ERRORS.invalid_body);
+    if (!name || name.length > 60) return fail(REVIEW_ERRORS.invalid_name);
+
+    const btn = form.querySelector('button[type="submit"]');
+    btn.disabled = true;
+    btn.textContent = 'Submitting…';
+    const { error } = await sb.rpc('submit_review', {
+      p_job_id: jobId, p_rating: Number(picked.value), p_body: text, p_display_name: name,
+    });
+    if (error) {
+      btn.disabled = false;
+      btn.textContent = 'Submit review';
+      return fail(errorMessage(error, REVIEW_ERRORS, 'Something went wrong. Please try again.'));
+    }
+    route();
+  });
+}
+
+async function route() {
+  const { data: { user } } = await sb.auth.getUser();
+  if (user) renderAccount(user); else renderAuth();
+}
+
+signOutBtn.addEventListener('click', async () => { await sb.auth.signOut(); renderAuth(); });
+
+sb.auth.onAuthStateChange((event) => {
+  if (event === 'PASSWORD_RECOVERY') {
+    const pw = prompt('Enter a new password (at least 8 characters):');
+    if (pw && pw.length >= 8) sb.auth.updateUser({ password: pw }).then(({ error }) => alert(error ? error.message : 'Your password has been updated.'));
+  }
+});
+
+route();
+</script>
+</body>
+</html>

@@ -819,10 +819,10 @@
 
       <!-- REVIEWS -->
       <div class="panel" id="panel-reviews">
-        <div style="background:var(--white);border:1px solid var(--border);border-radius:12px;padding:32px;text-align:center;color:var(--mid);">
-          <div style="font-size:32px;margin-bottom:12px;">⭐</div>
-          <div style="font-weight:600;margin-bottom:6px;font-size:16px;">No reviews yet</div>
-          <div style="font-size:14px;">Reviews from customers will appear here once your listing is live.</div>
+        <p class="admin-note">Only customers who hired you through Rubble and confirmed the job went ahead can review you. Every review is checked by the Rubble team before it appears. You can&apos;t edit or remove reviews. If one breaks our guidelines, use &ldquo;Report review&rdquo; on your public listing.</p>
+        <div id="myReviewsSummary" class="admin-note" style="font-weight:600;color:var(--charcoal);"></div>
+        <div id="myReviewsList" style="display:flex;flex-direction:column;gap:12px;">
+          <div style="background:var(--white);border:1px solid var(--border);border-radius:12px;padding:32px;text-align:center;color:var(--mid);">Loading…</div>
         </div>
       </div>
 
@@ -843,6 +843,25 @@
           <table class="admin-table">
             <thead><tr><th>Date</th><th>Business</th><th>Job</th><th>Fee</th><th>Status</th><th><span class="sr-only">Action</span></th></tr></thead>
             <tbody id="adminFeesBody"><tr><td colspan="6" class="admin-empty">Loading…</td></tr></tbody>
+          </table>
+        </div>
+
+        <div class="section-header" style="margin-top:32px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+          <h2>Review moderation</h2>
+          <label style="font-size:13px;display:flex;align-items:center;gap:8px;">Show
+            <select id="adminReviewFilter" onchange="loadAdminReviews()" style="padding:6px 10px;border:1px solid var(--border);border-radius:8px;font:inherit;font-size:13px;">
+              <option value="pending">Waiting for approval</option>
+              <option value="reported">Reported</option>
+              <option value="approved">Published</option>
+              <option value="rejected">Rejected</option>
+            </select>
+          </label>
+        </div>
+        <p class="admin-note">Every review comes from a confirmed, completed job. Approve reviews that follow the guidelines; reject ones that are abusive, contain personal details, or aren&apos;t about the job. Approving or rejecting also closes any open reports on that review.</p>
+        <div class="admin-table-wrap">
+          <table class="admin-table">
+            <thead><tr><th>Date</th><th>Business</th><th>Review</th><th>Reports</th><th><span class="sr-only">Action</span></th></tr></thead>
+            <tbody id="adminReviewsBody"><tr><td colspan="5" class="admin-empty">Loading…</td></tr></tbody>
           </table>
         </div>
       </div>
@@ -1020,6 +1039,13 @@ async function loadBusinessData() {
   // First sign-in after confirming email: create the business record from the
   // details captured at signup (stored in user metadata). Runs with a valid
   // session so it satisfies row-level security.
+  // Customer accounts (created on account.html to leave reviews) must not be
+  // turned into business records just by visiting the dashboard.
+  if (!biz && (currentUser.user_metadata || {}).account_type === 'customer') {
+    window.location.replace('/account.html');
+    return;
+  }
+
   if (!biz) {
     const meta = currentUser.user_metadata || {};
     // Credits (default 3) and the matching free-trial ledger entry are set
@@ -1584,6 +1610,37 @@ function showPanel(name) {
   document.getElementById('topbarTitle').textContent = titles[name] || name;
   window.scrollTo(0, 0);
   if (name === 'admin') loadAdmin();
+  if (name === 'reviews') loadMyReviews();
+}
+
+async function loadMyReviews() {
+  const list = document.getElementById('myReviewsList');
+  const summary = document.getElementById('myReviewsSummary');
+  const empty = (text) => `<div style="background:var(--white);border:1px solid var(--border);border-radius:12px;padding:32px;text-align:center;color:var(--mid);">${text}</div>`;
+  if (!currentListing) { summary.textContent = ''; list.innerHTML = empty('Publish your listing to start collecting reviews.'); return; }
+
+  const [{ data: stats }, { data: rows, error }] = await Promise.all([
+    sb.rpc('listing_review_summary', { p_listing_id: currentListing.id }),
+    sb.from('reviews').select('id, reviewer_name, rating, body, created_at, verified')
+      .eq('listing_id', currentListing.id).eq('status', 'approved')
+      .order('created_at', { ascending: false }).limit(50),
+  ]);
+  if (error) { list.innerHTML = empty('Couldn&apos;t load your reviews. Please refresh.'); return; }
+  summary.textContent = stats && stats.count
+    ? `${Number(stats.average).toFixed(1)} out of 5 from ${stats.count} verified review${stats.count === 1 ? '' : 's'}`
+    : '';
+  if (!rows.length) {
+    list.innerHTML = empty('No published reviews yet. After a customer confirms a job went ahead, their quotes page invites them to leave a review.');
+    return;
+  }
+  list.innerHTML = rows.map((r) => `
+    <article style="background:var(--white);border:1px solid var(--border);border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:8px;">
+      <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:14px;">
+        <span><strong>${escapeHtml(r.reviewer_name)}</strong>${r.verified ? ' <span class="admin-pill paid">Verified transaction</span>' : ''}</span>
+        <span style="color:var(--mid);"><span aria-label="${r.rating} out of 5 stars" style="color:#D4A847;">${'★'.repeat(r.rating)}${'☆'.repeat(5 - r.rating)}</span> · ${shortDate(r.created_at)}</span>
+      </div>
+      <p style="font-size:14px;line-height:1.6;color:var(--mid);white-space:pre-line;overflow-wrap:anywhere;">${escapeHtml(r.body)}</p>
+    </article>`).join('');
 }
 
 // ── ADMIN ──
@@ -1611,7 +1668,45 @@ async function loadAdminFlagCount() {
 }
 
 async function loadAdmin() {
-  await Promise.all([loadAdminFlags(), loadAdminFees()]);
+  await Promise.all([loadAdminFlags(), loadAdminFees(), loadAdminReviews()]);
+}
+
+const REPORT_REASON_LABELS = { inappropriate: 'Inappropriate', misleading: 'Misleading', spam: 'Spam', not_genuine: 'Not genuine', other: 'Other' };
+
+async function loadAdminReviews() {
+  const body = document.getElementById('adminReviewsBody');
+  const filter = document.getElementById('adminReviewFilter').value;
+  const { data, error } = await sb.rpc('admin_review_queue', { p_status: filter });
+  if (error) { body.innerHTML = '<tr><td colspan="5" class="admin-empty">Couldn&apos;t load reviews.</td></tr>'; return; }
+  if (!data.length) { body.innerHTML = '<tr><td colspan="5" class="admin-empty">Nothing here.</td></tr>'; return; }
+  body.innerHTML = data.map((r) => {
+    const reasons = (r.report_reasons || []).map((x) => REPORT_REASON_LABELS[x] || x).join(', ');
+    const approve = r.status !== 'approved' ? `<button type="button" class="btn-primary admin-btn" data-moderate="approved" data-id="${escapeHtml(r.id)}">Approve</button>` : '';
+    const reject = r.status !== 'rejected' ? `<button type="button" class="btn-outline admin-btn" data-moderate="rejected" data-id="${escapeHtml(r.id)}">Reject</button>` : '';
+    return `<tr>
+      <td>${shortDate(r.created_at)}</td>
+      <td>${escapeHtml(r.business_name || '—')}</td>
+      <td style="max-width:420px;white-space:normal;">
+        <strong>${'★'.repeat(r.rating)}${'☆'.repeat(5 - r.rating)}</strong> · ${escapeHtml(r.reviewer_name)}
+        <span class="admin-sub">${escapeHtml(r.reviewer_email || '')}</span>
+        <span style="display:block;margin-top:6px;white-space:pre-line;overflow-wrap:anywhere;">${escapeHtml(r.body)}</span>
+        ${r.moderation_note ? `<span class="admin-sub">Note: ${escapeHtml(r.moderation_note)}</span>` : ''}
+      </td>
+      <td>${r.open_reports ? `<span class="admin-pill failed">${r.open_reports}</span><span class="admin-sub">${escapeHtml(reasons)}</span>` : '—'}</td>
+      <td style="display:flex;gap:6px;justify-content:flex-end;">${approve}${reject}</td>
+    </tr>`;
+  }).join('');
+  body.querySelectorAll('[data-moderate]').forEach((btn) => btn.addEventListener('click', () => moderateReview(btn.dataset.id, btn.dataset.moderate, btn)));
+}
+
+async function moderateReview(id, status, btn) {
+  const note = status === 'rejected' ? prompt('Reason for rejecting (kept for your records, optional):') : '';
+  if (note === null) return;
+  btn.disabled = true;
+  const { error } = await sb.rpc('moderate_review', { p_review_id: id, p_status: status, p_note: note || '' });
+  if (error) { btn.disabled = false; showToast('Could not update review: ' + error.message); return; }
+  showToast(status === 'approved' ? 'Review published' : 'Review rejected');
+  loadAdminReviews();
 }
 
 async function loadAdminFlags() {

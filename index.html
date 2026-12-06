@@ -502,7 +502,24 @@
   .review-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
   .reviewer { font-size: 14px; font-weight: 600; }
   .review-date { font-size: 12px; color: var(--mid); }
-  .review-text { font-size: 14px; color: var(--mid); line-height: 1.6; }
+  .review-text { font-size: 14px; color: var(--mid); line-height: 1.6; white-space: pre-line; overflow-wrap: anywhere; }
+  .review-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 24px; padding: 16px 0 20px; border-bottom: 1px solid var(--border); }
+  .review-summary-score { display: flex; flex-direction: column; gap: 4px; }
+  .review-summary-score strong { font-size: 32px; line-height: 1; color: var(--charcoal); }
+  .review-summary-score span { font-size: 13px; color: var(--mid); }
+  .review-bars { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 180px; max-width: 320px; }
+  .review-bar { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--mid); }
+  .review-bar-track { flex: 1; height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; }
+  .review-bar-fill { height: 100%; background: var(--gold); }
+  .review-verified { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 600; color: var(--green); background: var(--sage-light); padding: 2px 8px; border-radius: 999px; }
+  .review-actions { display: flex; justify-content: flex-end; margin-top: 8px; }
+  .review-report { background: none; border: none; padding: 0; font: inherit; font-size: 12px; color: var(--mid); text-decoration: underline; cursor: pointer; }
+  .review-report:disabled { text-decoration: none; cursor: default; }
+  .review-more { margin-top: 16px; padding: 10px 16px; border: 1px solid var(--border); border-radius: 8px; background: var(--white); color: var(--charcoal); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+  .review-more:hover { border-color: var(--charcoal); }
+  .review-empty, .review-policy { font-size: 14px; color: var(--mid); line-height: 1.6; }
+  .review-policy { margin-top: 16px; font-size: 13px; }
+  .review-policy a { color: var(--green); font-weight: 600; }
 
   /* ── GALLERY ── */
   .listing-gallery {
@@ -1096,7 +1113,7 @@
         <div class="listing-title">
           <h1 id="listingTitle">Apex Clearance Co.</h1>
           <div class="listing-meta-row">
-            <div class="rating"><span class="stars">★★★★★</span>&nbsp;<strong style="color:white">4.9</strong>&nbsp;<span style="color:rgba(255,255,255,0.5)">(143 reviews)</span></div>
+            <div class="rating" id="listingRating"><span style="color:rgba(255,255,255,0.6)">No reviews yet</span></div>
             <div class="listing-location" id="listingLocation">📍 Oxford &amp; Surrounding Areas</div>
             <span class="verified-badge">✓ Verified</span>
           </div>
@@ -1145,36 +1162,10 @@
       </div>
       <div class="listing-section">
         <h3>Reviews</h3>
-        <div class="review-item">
-          <div class="review-header">
-            <span class="reviewer">Sarah M.</span>
-            <div style="display:flex;align-items:center;gap:8px;">
-              <span class="stars" style="font-size:12px;">★★★★★</span>
-              <span class="review-date">March 2024</span>
-            </div>
-          </div>
-          <p class="review-text">Booked a same-day house clearance after a sudden house move. The team arrived on time, were incredibly professional and had the place cleared in under 3 hours. Will absolutely use again.</p>
-        </div>
-        <div class="review-item">
-          <div class="review-header">
-            <span class="reviewer">James T.</span>
-            <div style="display:flex;align-items:center;gap:8px;">
-              <span class="stars" style="font-size:12px;">★★★★★</span>
-              <span class="review-date">February 2024</span>
-            </div>
-          </div>
-          <p class="review-text">Skip hire sorted within 2 hours. Fair price and they collected on the day they said they would. No hidden fees, which I've had with others before. Really happy.</p>
-        </div>
-        <div class="review-item">
-          <div class="review-header">
-            <span class="reviewer">Priya K.</span>
-            <div style="display:flex;align-items:center;gap:8px;">
-              <span class="stars" style="font-size:12px;">★★★★☆</span>
-              <span class="review-date">January 2024</span>
-            </div>
-          </div>
-          <p class="review-text">Used for a full garden and shed clearance. Good value, polite team. Only slight issue was they ran 30 mins late but called ahead to let me know, which I appreciated.</p>
-        </div>
+        <div id="reviewSummary" class="review-summary" aria-live="polite"></div>
+        <div id="reviewList"></div>
+        <button type="button" id="reviewMore" class="review-more" style="display:none;" onclick="loadMoreReviews()">Show more reviews</button>
+        <p class="review-policy">Only customers who hired this business through Rubble and confirmed the job went ahead can leave a review. <a href="/account.html">Leave a review</a></p>
       </div>
     </div>
 
@@ -2028,7 +2019,168 @@ async function showListingById(id, opts) {
   window._currentListingName = l.name;
   window._currentListingPhone = l.phone || '';
   renderGallery(l.photos || [], l.name);
+  loadListingReviews(l.id);
   showPage('listing', { listingId: l.id, fromHistory: opts.fromHistory });
+}
+
+// ── LISTING REVIEWS ──
+var REVIEW_PAGE_SIZE = 5;
+var _reviewListingId = null;
+var _reviewOffset = 0;
+
+var REPORT_REASONS = {
+  '1': ['inappropriate', 'Offensive or inappropriate'],
+  '2': ['misleading', 'False or misleading'],
+  '3': ['spam', 'Spam or advertising'],
+  '4': ['not_genuine', 'Not a genuine customer'],
+  '5': ['other', 'Something else']
+};
+
+function reviewEl(tag, className, text) {
+  var el = document.createElement(tag);
+  if (className) el.className = className;
+  if (text != null) el.textContent = text;
+  return el;
+}
+
+function formatReviewDate(iso) {
+  return new Date(iso).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+}
+
+function renderListingRating(summary) {
+  var el = document.getElementById('listingRating');
+  if (!el) return;
+  el.innerHTML = '';
+  if (!summary || !summary.count) {
+    el.appendChild(reviewEl('span', null, 'No reviews yet')).style.color = 'rgba(255,255,255,0.6)';
+    return;
+  }
+  el.appendChild(reviewEl('span', 'stars', stars(Math.round(summary.average))));
+  var score = reviewEl('strong', null, '\u00a0' + Number(summary.average).toFixed(1) + '\u00a0');
+  score.style.color = 'white';
+  el.appendChild(score);
+  var count = reviewEl('span', null, '(' + summary.count + (summary.count === 1 ? ' review)' : ' reviews)'));
+  count.style.color = 'rgba(255,255,255,0.5)';
+  el.appendChild(count);
+}
+
+function renderReviewSummary(summary) {
+  var box = document.getElementById('reviewSummary');
+  box.innerHTML = '';
+  if (!summary || !summary.count) {
+    box.appendChild(reviewEl('p', 'review-empty', 'No verified reviews yet. Reviews appear here once a customer who hired this business through Rubble has left one and it has been checked.'));
+    return;
+  }
+  var score = reviewEl('div', 'review-summary-score');
+  score.appendChild(reviewEl('strong', null, Number(summary.average).toFixed(1)));
+  score.appendChild(reviewEl('span', 'stars', stars(Math.round(summary.average))));
+  score.appendChild(reviewEl('span', null, summary.count + (summary.count === 1 ? ' verified review' : ' verified reviews')));
+  box.appendChild(score);
+
+  var bars = reviewEl('div', 'review-bars');
+  ['5', '4', '3', '2', '1'].forEach(function(star) {
+    var n = (summary.distribution && summary.distribution[star]) || 0;
+    var row = reviewEl('div', 'review-bar');
+    row.setAttribute('aria-label', star + ' star: ' + n);
+    row.appendChild(reviewEl('span', null, star + '\u2605'));
+    var track = reviewEl('div', 'review-bar-track');
+    var fill = reviewEl('div', 'review-bar-fill');
+    fill.style.width = (summary.count ? Math.round((n / summary.count) * 100) : 0) + '%';
+    track.appendChild(fill);
+    row.appendChild(track);
+    row.appendChild(reviewEl('span', null, String(n)));
+    bars.appendChild(row);
+  });
+  box.appendChild(bars);
+}
+
+function renderReviewItem(r) {
+  var item = reviewEl('article', 'review-item');
+  var header = reviewEl('div', 'review-header');
+  var who = reviewEl('div');
+  who.style.cssText = 'display:flex;align-items:center;gap:8px;flex-wrap:wrap;';
+  who.appendChild(reviewEl('span', 'reviewer', r.reviewer_name));
+  if (r.verified) who.appendChild(reviewEl('span', 'review-verified', '\u2713 Verified transaction'));
+  header.appendChild(who);
+  var meta = reviewEl('div');
+  meta.style.cssText = 'display:flex;align-items:center;gap:8px;';
+  var s = reviewEl('span', 'stars', stars(r.rating));
+  s.style.fontSize = '12px';
+  s.setAttribute('aria-label', r.rating + ' out of 5 stars');
+  meta.appendChild(s);
+  meta.appendChild(reviewEl('span', 'review-date', formatReviewDate(r.created_at)));
+  header.appendChild(meta);
+  item.appendChild(header);
+  item.appendChild(reviewEl('p', 'review-text', r.body));
+
+  var actions = reviewEl('div', 'review-actions');
+  var report = reviewEl('button', 'review-report', 'Report review');
+  report.type = 'button';
+  report.onclick = function() { reportReview(r.id, report); };
+  actions.appendChild(report);
+  item.appendChild(actions);
+  return item;
+}
+
+async function loadListingReviews(listingId) {
+  _reviewListingId = listingId;
+  _reviewOffset = 0;
+  document.getElementById('reviewList').innerHTML = '';
+  document.getElementById('reviewMore').style.display = 'none';
+  document.getElementById('reviewSummary').innerHTML = '';
+  renderListingRating(null);
+
+  var sb = getSb();
+  var res = await sb.rpc('listing_review_summary', { p_listing_id: listingId });
+  if (_reviewListingId !== listingId) return;
+  if (res.error) { console.error('Review summary error:', res.error); }
+  renderListingRating(res.data);
+  renderReviewSummary(res.data);
+  if (res.data && res.data.count) await loadMoreReviews();
+}
+
+async function loadMoreReviews() {
+  var listingId = _reviewListingId;
+  var res = await getSb()
+    .from('reviews')
+    .select('id, reviewer_name, rating, body, created_at, verified')
+    .eq('listing_id', listingId)
+    .eq('status', 'approved')
+    .order('created_at', { ascending: false })
+    .range(_reviewOffset, _reviewOffset + REVIEW_PAGE_SIZE);
+  if (_reviewListingId !== listingId) return;
+  if (res.error) { console.error('Reviews error:', res.error); return; }
+  var rows = res.data || [];
+  var hasMore = rows.length > REVIEW_PAGE_SIZE;
+  var list = document.getElementById('reviewList');
+  rows.slice(0, REVIEW_PAGE_SIZE).forEach(function(r) { list.appendChild(renderReviewItem(r)); });
+  _reviewOffset += REVIEW_PAGE_SIZE;
+  document.getElementById('reviewMore').style.display = hasMore ? 'inline-block' : 'none';
+}
+
+async function reportReview(reviewId, button) {
+  var sb = getSb();
+  var session = (await sb.auth.getSession()).data.session;
+  if (!session) {
+    if (confirm('You need to be signed in to report a review. Go to sign in?')) window.location.href = '/account.html';
+    return;
+  }
+  var choice = prompt('Why are you reporting this review? Enter a number:\n1. Offensive or inappropriate\n2. False or misleading\n3. Spam or advertising\n4. Not a genuine customer\n5. Something else');
+  if (choice == null) return;
+  var reason = REPORT_REASONS[String(choice).trim()];
+  if (!reason) { alert('Please enter a number from 1 to 5.'); return; }
+  var details = prompt('Anything else our team should know? (optional, up to 500 characters)') || '';
+  button.disabled = true;
+  var res = await sb.rpc('report_review', { p_review_id: reviewId, p_reason: reason[0], p_details: details.slice(0, 500) });
+  if (res.error) {
+    button.disabled = false;
+    var msg = res.error.message || '';
+    alert(msg.indexOf('own_review') !== -1 ? 'You can\u2019t report your own review.'
+      : msg.indexOf('rate_limited') !== -1 ? 'You\u2019ve sent a lot of reports today. Please try again tomorrow.'
+      : 'Sorry, we couldn\u2019t send that report. Please try again.');
+    return;
+  }
+  button.textContent = 'Reported \u2013 thanks, our team will take a look';
 }
 
 // ── LISTING GALLERY ──
