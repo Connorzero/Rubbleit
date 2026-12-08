@@ -1806,6 +1806,7 @@ async function bookingAction(button) {
   button.disabled = true;
   const { error } = await sb.rpc('business_update_booking', { p_booking_id: button.dataset.bk, p_action: action, p_note: note });
   if (error) { button.disabled = false; showToast(bkErr(error)); if (!(error.message || '').includes('invalid_transition')) return; }
+  else fetch('/api/send-booking-emails', { method: 'POST', keepalive: true }).catch(() => {});
   loadBusinessBookings();
 }
 

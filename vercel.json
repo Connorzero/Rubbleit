@@ -1,5 +1,6 @@
 {
   "cleanUrls": true,
+  "crons": [{ "path": "/api/send-booking-emails", "schedule": "0 7 * * *" }],
   "redirects": [
     { "source": "/rubble-dashboard.html", "destination": "/dashboard", "permanent": true },
     { "source": "/rubble-dashboard", "destination": "/dashboard", "permanent": true }

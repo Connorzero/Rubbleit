@@ -410,6 +410,12 @@ function bookingCard(k) {
   </section>`;
 }
 
+// Fire-and-forget: the database has already queued the email; this just asks
+// the sender to deliver it now. keepalive lets it finish across a page reload.
+function sendBookingEmails() {
+  fetch('/api/send-booking-emails', { method: 'POST', keepalive: true }).catch(() => {});
+}
+
 async function updateBooking(id, action, preferred) {
   const err = document.getElementById(`berr-${id}`);
   const { error } = await sb.rpc('customer_update_booking', { p_booking_id: id, p_action: action, p_preferred_date: preferred || null });
@@ -417,6 +423,7 @@ async function updateBooking(id, action, preferred) {
     if (err) { err.textContent = errorMessage(error, UPDATE_ERRORS, 'Something went wrong. Please try again.'); err.hidden = false; }
     return false;
   }
+  sendBookingEmails();
   route();
   return true;
 }
@@ -550,6 +557,7 @@ async function renderBookingForm(user) {
       btn.textContent = 'Send booking request';
       return fail(errorMessage(bookErr, BOOKING_ERRORS, 'Something went wrong. Please try again.'));
     }
+    sendBookingEmails();
     history.replaceState(null, '', '/account.html');
     location.reload();
   });
