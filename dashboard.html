@@ -1105,9 +1105,11 @@ async function loadBusinessData() {
     // Load existing photos into preview grid
     const photoContainer = document.getElementById('editPhotoPreviews');
     if (photoContainer && listing.photo_urls && listing.photo_urls.length > 0) {
-      photoContainer.innerHTML = listing.photo_urls.map(url => `
-        <div class="photo-preview" data-url="${url}">
-          <img src="${url}" alt="Photo">
+      photoContainer.innerHTML = listing.photo_urls
+        .filter(url => /^https:\/\/[^\s"'<>]+$/i.test(String(url || '')))
+        .map(url => `
+        <div class="photo-preview" data-url="${escHtml(url)}">
+          <img src="${escHtml(url)}" alt="Photo">
           <button class="remove-photo" onclick="this.parentElement.remove()">✕</button>
         </div>`).join('');
     }
@@ -1588,7 +1590,7 @@ document.addEventListener('change', e => {
 function updatePreviewTags(services) {
   const container = document.getElementById('previewTags');
   if (!services || services.length === 0) { container.innerHTML = '<span class="preview-tag">Your services</span>'; return; }
-  container.innerHTML = services.slice(0, 4).map(s => `<span class="preview-tag">${s}</span>`).join('');
+  container.innerHTML = services.slice(0, 4).map(s => `<span class="preview-tag">${escHtml(s)}</span>`).join('');
 }
 
 // ── UI ──
