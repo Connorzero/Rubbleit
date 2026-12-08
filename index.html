@@ -1170,6 +1170,12 @@
     </div>
 
     <div>
+      <div class="contact-card" id="bookSkipCard" style="position:static;margin-bottom:16px;border:2px solid var(--charcoal);" hidden>
+        <h3>Book a skip</h3>
+        <p id="bookSkipFrom">Fixed prices, booked online.</p>
+        <a class="btn-primary" id="bookSkipLink" href="/account.html">Book a skip</a>
+        <p style="font-size:13px;margin:0;">Driveway or road, the company sorts any council permit. Track it in your account and tap &ldquo;Ready to collect&rdquo; when you&apos;re done.</p>
+      </div>
       <div class="contact-card">
         <h3>Get a quote</h3>
         <p>Contact this business directly for pricing and availability.</p>
@@ -2038,8 +2044,24 @@ async function showListingById(id, opts) {
   window._currentListingPhone = l.phone || '';
   renderGallery(l.photos || [], l.name);
   loadListingReviews(l.id);
+  loadBookingOptions(l.id);
   showPage('listing', { listingId: l.id, fromHistory: opts.fromHistory });
 }
+
+async function loadBookingOptions(listingId) {
+  var card = document.getElementById('bookSkipCard');
+  card.hidden = true;
+  var res = await getSb().rpc('listing_booking_options', { p_listing_id: listingId });
+  if (res.error || !res.data || !res.data.prices || !res.data.prices.length) return;
+  if (String(_currentBookingListing()) !== String(listingId)) return;
+  var cheapest = Math.min.apply(null, res.data.prices.map(function(p) { return p.price_pence; }));
+  document.getElementById('bookSkipFrom').textContent =
+    res.data.prices.length + ' skip size' + (res.data.prices.length > 1 ? 's' : '') + ' from £' + (cheapest / 100).toFixed(2).replace(/\.00$/, '') + '.';
+  document.getElementById('bookSkipLink').href = '/account.html?book=' + encodeURIComponent(listingId);
+  card.hidden = false;
+}
+
+function _currentBookingListing() { return _reviewListingId; }
 
 // ── LISTING REVIEWS ──
 var REVIEW_PAGE_SIZE = 5;

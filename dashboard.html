@@ -98,6 +98,36 @@
   }
   .btn-outline:hover { border-color: var(--charcoal); }
   .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+  .bk-list { display: flex; flex-direction: column; gap: 12px; }
+  .bk-empty { background: var(--white); border: 1px solid var(--border); border-radius: 12px; padding: 32px; text-align: center; color: var(--mid); }
+  .bk-card { background: var(--white); border: 1px solid var(--border); border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 14px; max-width: 760px; }
+  .bk-card.urgent { border: 2px solid var(--green); }
+  .bk-top { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; align-items: flex-start; }
+  .bk-title { font-weight: 700; font-size: 16px; }
+  .bk-muted { color: var(--mid); font-size: 13px; line-height: 1.5; }
+  .bk-pill { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; padding: 3px 9px; border-radius: 4px; background: var(--sage-light); color: var(--green); white-space: nowrap; }
+  .bk-pill.warn { background: #FBF3DF; color: #7A5A12; }
+  .bk-pill.off { background: #F1EFEA; color: var(--mid); }
+  .bk-facts { display: flex; flex-wrap: wrap; gap: 8px 22px; font-size: 14px; }
+  .bk-facts div { display: flex; flex-direction: column; }
+  .bk-facts dt { font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--mid); }
+  .bk-facts dd { font-weight: 600; margin: 0; }
+  .bk-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  .bk-btn { font: inherit; font-size: 14px; font-weight: 600; border-radius: 8px; padding: 9px 16px; cursor: pointer; border: 1.5px solid var(--border); background: var(--white); color: var(--charcoal); }
+  .bk-btn.go { background: var(--lime); border-color: var(--lime); color: var(--green-dark); }
+  .bk-btn:disabled { opacity: 0.6; cursor: wait; }
+  .bk-btn:focus-visible { outline: 3px solid var(--green); outline-offset: 2px; }
+  .bk-check { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; cursor: pointer; }
+  .bk-check input { margin-top: 4px; width: 18px; height: 18px; accent-color: var(--green); }
+  .bk-fieldset { border: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
+  .bk-fieldset legend { font-weight: 700; font-size: 14px; margin-bottom: 4px; }
+  .bk-prices { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
+  .bk-price { display: flex; flex-direction: column; gap: 4px; border: 1px solid var(--border); border-radius: 8px; padding: 10px; font-size: 13px; }
+  .bk-price label { font-weight: 600; }
+  .bk-price .bk-inline { display: flex; gap: 6px; }
+  .bk-price input, .bk-field input { width: 100%; border: 1.5px solid var(--border); border-radius: 6px; padding: 8px 10px; font: inherit; font-size: 14px; }
+  .bk-field { display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600; max-width: 280px; }
+  .bk-error { color: var(--red); font-size: 14px; }
   .admin-note { font-size: 13px; color: var(--mid); line-height: 1.5; margin-bottom: 14px; max-width: 680px; }
   .admin-table-wrap { background: var(--white); border: 1px solid var(--border); border-radius: 12px; overflow-x: auto; }
   .admin-table { width: 100%; border-collapse: collapse; font-size: 13px; }
@@ -587,6 +617,7 @@
     <nav class="sidebar-nav" aria-label="Dashboard">
       <button type="button" class="nav-item active" data-panel="overview" aria-current="page" onclick="showPanel('overview')"><span class="nav-icon" aria-hidden="true">📊</span><span class="nav-label">Overview</span></button>
       <button type="button" class="nav-item" data-panel="leads" onclick="showPanel('leads')"><span class="nav-icon" aria-hidden="true">📋</span><span class="nav-label">Lead inbox</span><span id="newLeadsBadge" class="nav-badge" style="background:var(--lime);color:var(--green-dark);display:none;"></span></button>
+      <button type="button" class="nav-item" data-panel="bookings" onclick="showPanel('bookings')"><span class="nav-icon" aria-hidden="true">🚛</span><span class="nav-label">Skip bookings</span><span id="bookingsBadge" class="nav-badge" style="background:var(--lime);color:var(--green-dark);display:none;"></span></button>
       <button type="button" class="nav-item" data-panel="listing" onclick="showPanel('listing')"><span class="nav-icon" aria-hidden="true">🏢</span><span class="nav-label">My listing</span></button>
       <button type="button" class="nav-item" data-panel="credits" onclick="showPanel('credits')"><span class="nav-icon" aria-hidden="true">💳</span><span class="nav-label">Billing</span></button>
       <button type="button" class="nav-item" data-panel="reviews" onclick="showPanel('reviews')"><span class="nav-icon" aria-hidden="true">⭐</span><span class="nav-label">Reviews</span></button>
@@ -815,6 +846,30 @@
             <p class="plan-smallprint">Card required. No membership charge for 30 days. Success fees apply to jobs won during the trial. The success fee is charged when a customer accepts your quote and is non-refundable.</p>
           </div>
         </div>
+      </div>
+
+      <!-- SKIP BOOKINGS -->
+      <div class="panel" id="panel-bookings">
+        <div class="section-header"><h2>Booking requests</h2></div>
+        <p class="admin-note">Customers book from your listing at your fixed prices and pay you directly. Confirm or decline each request. For road placements, apply for the council permit and mark it approved before delivery.</p>
+        <div id="bookingsList" class="bk-list"><div class="bk-empty">Loading…</div></div>
+
+        <div class="section-header" style="margin-top:32px;"><h2>Online booking settings</h2></div>
+        <form id="bookingSettingsForm" class="bk-card" novalidate>
+          <label class="bk-check"><input type="checkbox" id="bkAccepts"> <span><strong>Take skip bookings on my listing</strong><br><span class="bk-muted">A &ldquo;Book a skip&rdquo; button appears on your public listing.</span></span></label>
+          <fieldset class="bk-fieldset">
+            <legend>Your price list</legend>
+            <p class="bk-muted">Add the sizes you hire out. Leave the price blank for sizes you don&apos;t offer.</p>
+            <div class="bk-prices" id="bkPrices"></div>
+          </fieldset>
+          <label class="bk-check"><input type="checkbox" id="bkRoad"> <span><strong>I can place skips on the road</strong><br><span class="bk-muted">You apply for the council permit. Customers must book at least 5 days ahead.</span></span></label>
+          <div class="bk-field" id="bkRoadFeeWrap" hidden>
+            <label for="bkRoadFee">Permit fee charged to the customer (£)</label>
+            <input type="number" id="bkRoadFee" min="0" max="500" step="0.01" inputmode="decimal">
+          </div>
+          <p class="bk-error" id="bkSettingsErr" hidden></p>
+          <button type="submit" class="btn-primary" id="bkSaveBtn" style="width:auto;padding:12px 24px;">Save booking settings</button>
+        </form>
       </div>
 
       <!-- REVIEWS -->
@@ -1608,12 +1663,160 @@ function showPanel(name) {
     if (isActive) n.setAttribute('aria-current', 'page'); else n.removeAttribute('aria-current');
   });
   document.getElementById('panel-' + name).classList.add('active');
-  const titles = { overview: 'Overview', leads: 'Lead inbox', listing: 'My listing', credits: 'Billing', reviews: 'Reviews', admin: 'Admin' };
+  const titles = { overview: 'Overview', leads: 'Lead inbox', bookings: 'Skip bookings', listing: 'My listing', credits: 'Billing', reviews: 'Reviews', admin: 'Admin' };
   document.getElementById('topbarTitle').textContent = titles[name] || name;
   window.scrollTo(0, 0);
   if (name === 'admin') loadAdmin();
   if (name === 'reviews') loadMyReviews();
+  if (name === 'bookings') loadBookingsPanel();
 }
+
+// ── SKIP BOOKINGS ──
+const SKIP_SIZES = [2, 3, 4, 6, 8, 10, 12, 14, 16, 20, 40];
+const bkEsc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const bkPounds = (p) => '£' + (Number(p || 0) / 100).toFixed(2).replace(/\.00$/, '');
+const bkDate = (d) => d ? new Date(d).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }) : '';
+const BK_STATUS = {
+  requested: ['New request', 'warn'], confirmed: ['Confirmed', ''], on_hire: ['On hire', ''],
+  collection_requested: ['Ready to collect', 'warn'], collected: ['Collected', 'off'],
+  declined: ['Declined', 'off'], cancelled: ['Cancelled', 'off'],
+};
+const BK_ERRORS = {
+  forbidden: 'Please sign in again.', no_listing: 'Create your listing first, then set up bookings.',
+  prices_required: 'Add at least one skip price before turning on bookings.',
+  invalid_price: 'Each price must be between £10 and £5,000.', invalid_hire_days: 'Hire periods must be between 1 and 90 days.',
+  invalid_permit_fee: 'The permit fee must be between £0 and £500.',
+  invalid_transition: 'This booking has changed. Refreshing…', permit_not_approved: 'Mark the road permit as approved before delivering.',
+  reason_required: 'Please give the customer a short reason.', note_too_long: 'Notes can be up to 500 characters.',
+};
+const bkErr = (error) => { const m = error?.message || ''; const k = Object.keys(BK_ERRORS).find((x) => m.includes(x)); return k ? BK_ERRORS[k] : 'Something went wrong. Please try again.'; };
+
+async function loadBookingsPanel() {
+  await Promise.all([loadBookingSettings(), loadBusinessBookings()]);
+}
+
+async function loadBookingSettings() {
+  const { data } = await sb.rpc('my_booking_settings');
+  const s = data || { accepts_bookings: false, road_permit_fee_pence: null, prices: [] };
+  const bySize = Object.fromEntries((s.prices || []).map((p) => [p.size_yards, p]));
+  document.getElementById('bkPrices').innerHTML = SKIP_SIZES.map((y) => {
+    const p = bySize[y];
+    return `<div class="bk-price">
+      <label for="bkp-${y}">${y} yard skip</label>
+      <div class="bk-inline">
+        <input type="number" id="bkp-${y}" data-size="${y}" min="10" max="5000" step="0.01" inputmode="decimal" placeholder="Price £" aria-label="${y} yard price in pounds" value="${p ? (p.price_pence / 100).toFixed(2) : ''}">
+        <input type="number" id="bkd-${y}" min="1" max="90" step="1" inputmode="numeric" aria-label="${y} yard hire days" title="Hire days" value="${p ? p.hire_days : 14}" style="max-width:70px;">
+      </div>
+      <span class="bk-muted">Price · hire days</span>
+    </div>`;
+  }).join('');
+  document.getElementById('bkAccepts').checked = !!s.accepts_bookings;
+  const road = s.road_permit_fee_pence !== null && s.road_permit_fee_pence !== undefined;
+  document.getElementById('bkRoad').checked = road;
+  document.getElementById('bkRoadFee').value = road ? (s.road_permit_fee_pence / 100).toFixed(2) : '';
+  document.getElementById('bkRoadFeeWrap').hidden = !road;
+}
+
+async function saveBookingSettings(e) {
+  e.preventDefault();
+  const err = document.getElementById('bkSettingsErr');
+  err.hidden = true;
+  const fail = (m) => { err.textContent = m; err.hidden = false; };
+  const prices = [];
+  for (const y of SKIP_SIZES) {
+    const raw = document.getElementById('bkp-' + y).value.trim();
+    if (!raw) continue;
+    const pence = Math.round(Number(raw) * 100);
+    const days = Number(document.getElementById('bkd-' + y).value || 14);
+    if (!Number.isFinite(pence) || pence < 1000 || pence > 500000) return fail(`${y} yard: ${BK_ERRORS.invalid_price}`);
+    if (!Number.isInteger(days) || days < 1 || days > 90) return fail(`${y} yard: ${BK_ERRORS.invalid_hire_days}`);
+    prices.push({ size_yards: y, price_pence: pence, hire_days: days });
+  }
+  const accepts = document.getElementById('bkAccepts').checked;
+  if (accepts && !prices.length) return fail(BK_ERRORS.prices_required);
+  let fee = null;
+  if (document.getElementById('bkRoad').checked) {
+    fee = Math.round(Number(document.getElementById('bkRoadFee').value || 0) * 100);
+    if (!Number.isFinite(fee) || fee < 0 || fee > 50000) return fail(BK_ERRORS.invalid_permit_fee);
+  }
+  const btn = document.getElementById('bkSaveBtn');
+  btn.disabled = true;
+  const { error } = await sb.rpc('set_booking_settings', { p_accepts: accepts, p_road_permit_fee_pence: fee, p_prices: prices });
+  btn.disabled = false;
+  if (error) return fail(bkErr(error));
+  showToast(accepts ? 'Bookings are on. Customers can book from your listing.' : 'Booking settings saved.');
+}
+
+function bookingRow(k) {
+  const [label, tone] = BK_STATUS[k.status] || [k.status, ''];
+  const id = bkEsc(k.id);
+  const road = k.placement === 'road';
+  const permit = road ? { pending: ['Permit needed', 'warn'], approved: ['Permit approved', ''], refused: ['Permit refused', 'off'] }[k.permit_status] : null;
+  const btn = (action, text, go) => `<button type="button" class="bk-btn ${go ? 'go' : ''}" data-bk="${id}" data-act="${action}">${text}</button>`;
+  const acts = [];
+  if (k.status === 'requested') acts.push(btn('confirm', 'Confirm booking', true), btn('decline', 'Decline'));
+  if (road && ['requested', 'confirmed'].includes(k.status) && k.permit_status !== 'approved') acts.push(btn('permit_approved', 'Permit approved'), btn('permit_refused', 'Permit refused'));
+  if (k.status === 'confirmed') acts.push(btn('delivered', 'Mark delivered', !road || k.permit_status === 'approved'), btn('cancel', 'Cancel'));
+  if (['on_hire', 'collection_requested'].includes(k.status)) acts.push(btn('collected', 'Mark collected', k.status === 'collection_requested'));
+  const overdue = k.status === 'on_hire' && new Date(k.hire_ends_on) < new Date();
+
+  return `<article class="bk-card ${['requested', 'collection_requested'].includes(k.status) ? 'urgent' : ''}">
+    <div class="bk-top">
+      <div><p class="bk-title">${bkEsc(k.size_yards)} yard skip · ${bkEsc(k.contact_name)}</p>
+        <p class="bk-muted">${bkEsc(k.address_line)}, ${bkEsc(k.town)} ${bkEsc(k.postcode)}</p></div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <span class="bk-pill ${tone}">${bkEsc(label)}</span>
+        ${permit ? `<span class="bk-pill ${permit[1]}">${bkEsc(permit[0])}</span>` : ''}
+        ${overdue ? '<span class="bk-pill warn">Hire ended</span>' : ''}
+      </div>
+    </div>
+    <dl class="bk-facts">
+      <div><dt>Placement</dt><dd>${road ? 'Road (permit)' : 'Driveway / private'}</dd></div>
+      <div><dt>${k.delivered_at ? 'Delivered' : 'Delivery'}</dt><dd>${bkEsc(bkDate(k.delivered_at || k.delivery_date))}</dd></div>
+      <div><dt>Hire ends</dt><dd>${bkEsc(bkDate(k.hire_ends_on))}</dd></div>
+      <div><dt>Total</dt><dd>${bkEsc(bkPounds(k.total_pence))}${k.permit_fee_pence ? ` <span class="bk-muted">(incl. ${bkEsc(bkPounds(k.permit_fee_pence))} permit)</span>` : ''}</dd></div>
+      <div><dt>Phone</dt><dd><a href="tel:${bkEsc(k.contact_phone)}" style="color:var(--green);">${bkEsc(k.contact_phone)}</a></dd></div>
+    </dl>
+    ${k.status === 'collection_requested' ? `<p class="bk-muted"><strong style="color:var(--charcoal);">Customer says it&apos;s ready to collect</strong>${k.collection_preferred_date ? `, preferably ${bkEsc(bkDate(k.collection_preferred_date))}` : ''}.</p>` : ''}
+    ${k.access_notes ? `<p class="bk-muted"><strong style="color:var(--charcoal);">Access:</strong> ${bkEsc(k.access_notes)}</p>` : ''}
+    ${k.business_note ? `<p class="bk-muted"><strong style="color:var(--charcoal);">Your note:</strong> ${bkEsc(k.business_note)}</p>` : ''}
+    ${acts.length ? `<div class="bk-actions">${acts.join('')}</div>` : ''}
+  </article>`;
+}
+
+async function loadBusinessBookings() {
+  const list = document.getElementById('bookingsList');
+  const { data, error } = await sb.rpc('business_skip_bookings');
+  if (error) { list.innerHTML = '<div class="bk-empty">Couldn&apos;t load bookings. Please refresh.</div>'; return; }
+  const open = data.filter((k) => ['requested', 'collection_requested'].includes(k.status)).length;
+  const badge = document.getElementById('bookingsBadge');
+  badge.textContent = open; badge.style.display = open ? '' : 'none';
+  list.innerHTML = data.length ? data.map(bookingRow).join('')
+    : '<div class="bk-empty">No bookings yet. Turn on online bookings below and add your prices.</div>';
+}
+
+async function bookingAction(button) {
+  const action = button.dataset.act;
+  let note = null;
+  if (action === 'decline' || action === 'cancel') {
+    note = prompt(action === 'decline' ? 'Reason for declining (shown to the customer):' : 'Reason for cancelling (shown to the customer):');
+    if (note === null) return;
+    if (!note.trim()) return showToast(BK_ERRORS.reason_required);
+  }
+  button.disabled = true;
+  const { error } = await sb.rpc('business_update_booking', { p_booking_id: button.dataset.bk, p_action: action, p_note: note });
+  if (error) { button.disabled = false; showToast(bkErr(error)); if (!(error.message || '').includes('invalid_transition')) return; }
+  loadBusinessBookings();
+}
+
+document.getElementById('bookingsList').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-act]');
+  if (b) bookingAction(b);
+});
+document.getElementById('bookingSettingsForm').addEventListener('submit', saveBookingSettings);
+document.getElementById('bkRoad').addEventListener('change', (e) => {
+  document.getElementById('bkRoadFeeWrap').hidden = !e.target.checked;
+});
 
 async function loadMyReviews() {
   const list = document.getElementById('myReviewsList');

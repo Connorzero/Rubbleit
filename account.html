@@ -78,6 +78,45 @@
   .status { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; border-radius: 4px; padding: 3px 8px; background: #E8F5ED; color: var(--green); white-space: nowrap; }
   .status.pending { background: #FBF3DF; color: #7A5A12; }
   .status.rejected { background: #FBE9E7; color: #B42318; }
+  .status.declined, .status.cancelled { background: #F1EFEA; color: var(--mid); }
+  .status.on_hire { background: var(--lime); color: var(--charcoal); }
+  .status.collection_requested { background: #FBF3DF; color: #7A5A12; }
+
+  select, input[type="date"], input[type="tel"] {
+    width: 100%; border: 1.5px solid var(--border); border-radius: 8px; padding: 11px 14px;
+    font: inherit; font-size: 15px; color: var(--charcoal); background: var(--white);
+  }
+  select:focus, input[type="date"]:focus, input[type="tel"]:focus { outline: none; border-color: var(--green); }
+  .row { display: flex; gap: 12px; flex-wrap: wrap; }
+  .row > .field { flex: 1 1 200px; }
+  .choices { display: flex; gap: 10px; flex-wrap: wrap; }
+  .choice { flex: 1 1 220px; position: relative; }
+  .choice input { position: absolute; opacity: 0; }
+  .choice label { display: flex; flex-direction: column; gap: 4px; border: 1.5px solid var(--border); border-radius: 10px; padding: 14px; cursor: pointer; height: 100%; }
+  .choice label strong { font-size: 15px; }
+  .choice label span { font-size: 13px; color: var(--mid); font-weight: 400; }
+  .choice input:checked + label { border-color: var(--green); background: #F2F8F3; }
+  .choice input:focus-visible + label { outline: 3px solid var(--green); outline-offset: 2px; }
+  .choice input:disabled + label { opacity: 0.5; cursor: not-allowed; }
+  .summary { display: flex; flex-direction: column; gap: 6px; background: var(--cream); border-radius: 10px; padding: 14px 16px; font-size: 14px; }
+  .summary div { display: flex; justify-content: space-between; gap: 12px; }
+  .summary .total { font-weight: 700; font-size: 16px; border-top: 1px solid var(--border); padding-top: 8px; }
+  .section-title { display: flex; flex-direction: column; gap: 4px; }
+
+  .hire { border-color: var(--charcoal); border-width: 2px; }
+  .hire-bar { height: 8px; background: var(--cream); border-radius: 4px; overflow: hidden; }
+  .hire-bar span { display: block; height: 100%; background: var(--green); }
+  .hire-bar.over span { background: #B42318; }
+  .facts { display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: 14px; }
+  .facts dt { color: var(--mid); font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; }
+  .facts dd { font-weight: 600; }
+  .facts > div { display: flex; flex-direction: column; }
+  .actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; }
+  .btn-dark { background: var(--charcoal); color: var(--white); }
+  .btn-ghost { background: none; border: 1.5px solid var(--border); color: var(--charcoal); }
+  .permit { font-size: 14px; border-radius: 8px; padding: 10px 12px; background: #FBF3DF; color: #7A5A12; }
+  .permit.ok { background: #E8F5ED; color: var(--green); }
+  .permit.bad { background: #FBE9E7; color: #B42318; }
   .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 </style>
 </head>
@@ -99,7 +138,41 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
 const app = document.getElementById('app');
 const signOutBtn = document.getElementById('signOutBtn');
-const targetJob = new URLSearchParams(location.search).get('job');
+const params = new URLSearchParams(location.search);
+const targetJob = params.get('job');
+const bookListing = /^[0-9a-f-]{36}$/i.test(params.get('book') || '') ? params.get('book') : null;
+const pounds = (p) => `£${(Number(p || 0) / 100).toFixed(2).replace(/\.00$/, '')}`;
+const isoDay = (offset) => { const d = new Date(); d.setDate(d.getDate() + offset); return d.toISOString().slice(0, 10); };
+
+const BOOKING_ERRORS = {
+  not_signed_in: 'Please sign in again.',
+  email_unconfirmed: 'Please confirm your email address before booking.',
+  not_bookable: 'This company isn’t taking online bookings right now.',
+  own_business: 'You can’t book your own business.',
+  size_unavailable: 'That skip size isn’t available. Please choose another.',
+  invalid_placement: 'Choose where the skip will go.',
+  road_unavailable: 'This company can only place skips on private land, like a driveway.',
+  date_too_soon_road: 'Road placements need a council permit, so choose a delivery date at least 5 days away.',
+  date_too_soon: 'Choose a delivery date from tomorrow onwards.',
+  date_too_far: 'Choose a delivery date within the next 90 days.',
+  invalid_address: 'Enter the first line of the delivery address.',
+  invalid_town: 'Enter the town.',
+  invalid_postcode: 'Enter a valid UK postcode.',
+  invalid_name: 'Enter a contact name.',
+  invalid_phone: 'Enter a valid UK phone number.',
+  notes_too_long: 'Access notes can be up to 500 characters.',
+  too_many_open: 'You have 3 bookings waiting for a reply. Please wait for a company to respond first.',
+  rate_limited: 'You’ve made several bookings today. Please try again tomorrow.',
+};
+const UPDATE_ERRORS = {
+  invalid_transition: 'This booking has changed. Refresh the page to see its latest status.',
+  invalid_date: 'Choose a collection date within the next 60 days.',
+  booking_not_found: 'We couldn’t find that booking.',
+};
+const BOOKING_STATUS = {
+  requested: 'Awaiting confirmation', confirmed: 'Confirmed', declined: 'Declined',
+  on_hire: 'On hire', collection_requested: 'Collection requested', collected: 'Collected', cancelled: 'Cancelled',
+};
 const MIN_BODY = 50;
 const MAX_BODY = 1000;
 
@@ -139,8 +212,10 @@ function renderAuth(mode = 'signin', message = '') {
   app.innerHTML = `
     <header class="head">
       <span class="eyebrow">Customer account</span>
-      <h1>${isSignUp ? 'Create your account' : 'Sign in to review your job'}</h1>
-      <p class="lead">Use the same email address you gave when you posted your job. We&apos;ll match it to the jobs you&apos;ve completed so you can leave a verified review.</p>
+      <h1>${isSignUp ? 'Create your account' : bookListing ? 'Sign in to book your skip' : 'Sign in to your account'}</h1>
+      <p class="lead">${bookListing
+        ? 'You need an account to book, so you can track your skip while it&apos;s on hire and tell the company when it&apos;s ready to collect.'
+        : 'Track skips you&apos;ve booked and review businesses you&apos;ve hired. Use the same email address you gave when you posted your job so we can match it.'}</p>
     </header>
     <section class="card">
       <div class="tabs" role="tablist" aria-label="Account">
@@ -196,7 +271,7 @@ async function submitAuth(isSignUp) {
     const { data, error } = await sb.auth.signUp({
       email, password,
       options: {
-        emailRedirectTo: `${location.origin}/account.html${targetJob ? `?job=${encodeURIComponent(targetJob)}` : ''}`,
+        emailRedirectTo: `${location.origin}/account.html${bookListing ? `?book=${encodeURIComponent(bookListing)}` : targetJob ? `?job=${encodeURIComponent(targetJob)}` : ''}`,
         data: { account_type: 'customer', full_name: fullName.slice(0, 80) },
       },
     });
@@ -231,32 +306,253 @@ async function sendReset() {
 
 async function renderAccount(user) {
   signOutBtn.hidden = false;
-  app.innerHTML = '<p class="notice">Finding your completed jobs…</p>';
-  const { data: jobs, error } = await sb.rpc('my_review_jobs');
-  if (error) {
-    app.innerHTML = '<div class="notice"><strong>We couldn&apos;t load your jobs.</strong> Please refresh the page to try again.</div>';
+  if (bookListing) return renderBookingForm(user);
+  app.innerHTML = '<p class="notice">Loading your account…</p>';
+  const [{ data: bookings, error: bErr }, { data: jobs, error }] = await Promise.all([
+    sb.rpc('my_skip_bookings'), sb.rpc('my_review_jobs'),
+  ]);
+  if (error || bErr) {
+    app.innerHTML = '<div class="notice"><strong>We couldn&apos;t load your account.</strong> Please refresh the page to try again.</div>';
     return;
   }
 
   const header = `
     <header class="head">
       <span class="eyebrow">Signed in as ${esc(user.email)}</span>
-      <h1>Your reviews</h1>
-      <p class="lead">You can review a business once you&apos;ve hired them through Rubble and confirmed the job went ahead. Reviews are checked by our team before they appear.</p>
+      <h1>Your account</h1>
     </header>`;
 
-  if (!jobs.length) {
-    app.innerHTML = header + `
-      <div class="notice"><strong>No completed jobs found for ${esc(user.email)}.</strong>
-      Once you&apos;ve accepted a quote and confirmed the job went ahead, it will show up here. If you posted your job with a different email address, sign in with that one instead.</div>`;
-    return;
-  }
+  const skipsSection = bookings.length ? `
+    <div class="section-title"><h2>Your skips</h2>
+      <p class="lead">Track your skip while it&apos;s on hire, and let the company know when it&apos;s ready to collect.</p></div>
+    ${bookings.map(bookingCard).join('')}` : '';
 
-  app.innerHTML = header + jobs.map((j) => jobCard(j, user)).join('');
+  const reviewsIntro = `
+    <div class="section-title"><h2>Your reviews</h2>
+      <p class="lead">You can review a business once you&apos;ve hired them through Rubble and confirmed the job went ahead. Reviews are checked by our team before they appear.</p></div>`;
+  const reviewsBody = jobs.length
+    ? jobs.map((j) => jobCard(j, user)).join('')
+    : `<div class="notice"><strong>No completed jobs found for ${esc(user.email)}.</strong>
+      Once you&apos;ve accepted a quote and confirmed the job went ahead, it will show up here. If you posted your job with a different email address, sign in with that one instead.</div>`;
+
+  app.innerHTML = header + skipsSection + reviewsIntro + reviewsBody;
   jobs.filter((j) => j.can_review).forEach((j) => wireReviewForm(j.job_id));
+  wireBookingActions();
 
   const target = targetJob && document.getElementById(`job-${targetJob}`);
   if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function hireProgress(k) {
+  const start = new Date(k.delivered_at || k.delivery_date);
+  const end = new Date(k.hire_ends_on);
+  const total = Math.max(1, (end - start) / 86400000);
+  const left = Math.ceil((end - new Date()) / 86400000);
+  const pct = Math.min(100, Math.max(0, ((total - left) / total) * 100));
+  const label = left > 1 ? `${left} days left of your ${k.hire_days}-day hire`
+    : left === 1 ? '1 day left of your hire'
+    : left === 0 ? 'Your hire period ends today'
+    : `Your hire period ended ${-left} day${left === -1 ? '' : 's'} ago. The company may charge for extra days.`;
+  return { pct, label, over: left < 0 };
+}
+
+function bookingCard(k) {
+  const id = esc(k.id);
+  const where = k.placement === 'road' ? 'On the road (permit)' : 'Driveway / private land';
+  const facts = `
+    <dl class="facts">
+      <div><dt>Skip</dt><dd>${esc(k.size_yards)} yard</dd></div>
+      <div><dt>Placement</dt><dd>${esc(where)}</dd></div>
+      <div><dt>Delivery</dt><dd>${esc(date(k.delivered_at || k.delivery_date))}</dd></div>
+      <div><dt>Total</dt><dd>${esc(pounds(k.total_pence))}</dd></div>
+    </dl>
+    <p class="job-meta">${esc(k.address_line)}, ${esc(k.town)} ${esc(k.postcode)}</p>`;
+  const phone = k.business_phone ? `<p class="job-meta">Questions? Call ${esc(k.business_name)} on <a href="tel:${esc(k.business_phone)}" style="color:var(--green);font-weight:600;">${esc(k.business_phone)}</a></p>` : '';
+  const note = k.business_note ? `<p class="job-meta"><strong>Note from ${esc(k.business_name)}:</strong> ${esc(k.business_note)}</p>` : '';
+  const permit = k.placement !== 'road' ? '' : {
+    pending: '<p class="permit">The company is applying to the council for your road permit. Delivery goes ahead once it&apos;s approved.</p>',
+    approved: '<p class="permit ok">Your road permit has been approved.</p>',
+    refused: '<p class="permit bad">The council refused the road permit. The company will be in touch about other options.</p>',
+  }[k.permit_status] || '';
+  const top = `<div class="job-top"><div><p class="job-title">${esc(k.business_name)}</p></div>
+    <span class="status ${esc(k.status)}">${esc(BOOKING_STATUS[k.status] || k.status)}</span></div>`;
+
+  if (k.status === 'on_hire') {
+    const p = hireProgress(k);
+    return `<section class="card hire" id="booking-${id}">
+      ${top}
+      <div class="field"><div class="hire-bar ${p.over ? 'over' : ''}" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(p.pct)}" aria-label="Hire period used"><span style="width:${p.pct}%"></span></div>
+      <span class="hint">${esc(p.label)}</span></div>
+      ${facts}
+      <form class="actions" data-ready="${id}" novalidate>
+        <div class="field"><label for="pref-${id}">Preferred collection date (optional)</label>
+          <input type="date" id="pref-${id}" min="${isoDay(0)}" max="${isoDay(60)}"></div>
+        <button type="submit" class="btn btn-primary">Ready to collect</button>
+      </form>
+      <p class="error" id="berr-${id}" hidden></p>
+      ${phone}${note}
+    </section>`;
+  }
+
+  let extra = '';
+  if (k.status === 'requested') extra = `<p class="job-meta">${esc(k.business_name)} will confirm your booking soon.</p>`;
+  if (k.status === 'collection_requested') {
+    extra = `<p class="job-meta">You told ${esc(k.business_name)} your skip is ready to collect${k.collection_preferred_date ? `, ideally on ${esc(date(k.collection_preferred_date))}` : ''}. They&apos;ll pick it up soon.</p>
+      <button type="button" class="link-btn" data-action="undo_ready" data-id="${id}">Not ready yet? Undo</button>`;
+  }
+  if (k.status === 'collected') extra = `<p class="job-meta">Collected on ${esc(date(k.collected_at))}. Thanks for booking through Rubble.</p>`;
+  const cancel = ['requested', 'confirmed'].includes(k.status)
+    ? `<button type="button" class="btn btn-ghost" data-action="cancel" data-id="${id}">Cancel booking</button>` : '';
+
+  return `<section class="card ${k.status === 'collection_requested' ? 'hire' : ''}" id="booking-${id}">
+    ${top}${facts}${permit}${extra}${note}${phone}
+    <p class="error" id="berr-${id}" hidden></p>${cancel}
+  </section>`;
+}
+
+async function updateBooking(id, action, preferred) {
+  const err = document.getElementById(`berr-${id}`);
+  const { error } = await sb.rpc('customer_update_booking', { p_booking_id: id, p_action: action, p_preferred_date: preferred || null });
+  if (error) {
+    if (err) { err.textContent = errorMessage(error, UPDATE_ERRORS, 'Something went wrong. Please try again.'); err.hidden = false; }
+    return false;
+  }
+  route();
+  return true;
+}
+
+function wireBookingActions() {
+  app.querySelectorAll('form[data-ready]').forEach((form) => {
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const id = form.dataset.ready;
+      const btn = form.querySelector('button');
+      btn.disabled = true;
+      btn.textContent = 'Letting them know…';
+      if (!await updateBooking(id, 'ready_to_collect', document.getElementById(`pref-${id}`).value)) {
+        btn.disabled = false;
+        btn.textContent = 'Ready to collect';
+      }
+    });
+  });
+  app.querySelectorAll('[data-action]').forEach((b) => b.addEventListener('click', async () => {
+    if (b.dataset.action === 'cancel' && !confirm('Cancel this skip booking?')) return;
+    b.disabled = true;
+    if (!await updateBooking(b.dataset.id, b.dataset.action)) b.disabled = false;
+  }));
+}
+
+async function renderBookingForm(user) {
+  app.innerHTML = '<p class="notice">Loading prices…</p>';
+  const { data: opts, error } = await sb.rpc('listing_booking_options', { p_listing_id: bookListing });
+  if (error || !opts) {
+    app.innerHTML = `<div class="notice"><strong>This company isn&apos;t taking online bookings right now.</strong>
+      You can still <a href="/" style="color:var(--green);font-weight:600;">request quotes from local companies</a>.</div>`;
+    return;
+  }
+  const road = opts.road_placement;
+  const name = (user.user_metadata && user.user_metadata.full_name) || '';
+
+  app.innerHTML = `
+    <header class="head">
+      <span class="eyebrow">Book a skip</span>
+      <h1>Book with ${esc(opts.business_name)}</h1>
+      <p class="lead">${esc(opts.business_name)} will confirm your booking and you pay them directly. Nothing is charged by Rubble.</p>
+    </header>
+    <section class="card">
+      <form id="bookForm" novalidate>
+        <div class="field"><label for="size">Skip size</label>
+          <select id="size" required>
+            ${opts.prices.map((p) => `<option value="${esc(p.size_yards)}">${esc(p.size_yards)} yard skip — ${esc(pounds(p.price_pence))} (${esc(p.hire_days)}-day hire)</option>`).join('')}
+          </select></div>
+
+        <fieldset><legend>Where will the skip go?</legend>
+          <div class="choices">
+            <div class="choice"><input type="radio" name="placement" id="pl-driveway" value="driveway" checked>
+              <label for="pl-driveway"><strong>Driveway or private land</strong><span>No permit needed. It must fit fully off the road.</span></label></div>
+            <div class="choice"><input type="radio" name="placement" id="pl-road" value="road" ${road ? '' : 'disabled'}>
+              <label for="pl-road"><strong>On the road</strong><span>${road
+                ? `Needs a council permit. ${esc(opts.business_name)} arranges it for ${esc(pounds(opts.road_permit_fee_pence))}. Allow at least 5 days.`
+                : 'This company only places skips on private land.'}</span></label></div>
+          </div>
+        </fieldset>
+
+        <div class="field"><label for="delivery">Delivery date</label>
+          <input type="date" id="delivery" required>
+          <span class="hint" id="deliveryHint"></span></div>
+
+        <div class="field"><label for="addr">Delivery address</label>
+          <input type="text" id="addr" maxlength="200" autocomplete="address-line1" required></div>
+        <div class="row">
+          <div class="field"><label for="town">Town</label><input type="text" id="town" maxlength="80" autocomplete="address-level2" required></div>
+          <div class="field"><label for="pc">Postcode</label><input type="text" id="pc" maxlength="8" autocomplete="postal-code" required></div>
+        </div>
+        <div class="row">
+          <div class="field"><label for="cname">Contact name</label><input type="text" id="cname" maxlength="80" autocomplete="name" value="${esc(name)}" required></div>
+          <div class="field"><label for="cphone">Phone number</label><input type="tel" id="cphone" maxlength="16" autocomplete="tel" required></div>
+        </div>
+        <div class="field"><label for="notes">Access notes (optional)</label>
+          <textarea id="notes" maxlength="500" style="min-height:90px" placeholder="For example: gate code, narrow lane, park on the left side of the drive."></textarea></div>
+
+        <div class="summary" aria-live="polite" id="summary"></div>
+        <p class="error" id="bookErr" hidden></p>
+        <button type="submit" class="btn btn-primary" id="bookBtn">Send booking request</button>
+      </form>
+    </section>`;
+
+  const size = document.getElementById('size');
+  const delivery = document.getElementById('delivery');
+  const placement = () => document.querySelector('input[name="placement"]:checked').value;
+
+  const refresh = () => {
+    const isRoad = placement() === 'road';
+    const min = isoDay(isRoad ? 5 : 1);
+    delivery.min = min;
+    delivery.max = isoDay(90);
+    if (!delivery.value || delivery.value < min) delivery.value = min;
+    document.getElementById('deliveryHint').textContent = isRoad
+      ? 'The earliest date allows time for the council permit.'
+      : 'The company will confirm the exact day.';
+    const p = opts.prices.find((x) => String(x.size_yards) === size.value);
+    const fee = isRoad ? opts.road_permit_fee_pence : 0;
+    document.getElementById('summary').innerHTML = `
+      <div><span>${esc(p.size_yards)} yard skip, ${esc(p.hire_days)}-day hire</span><span>${esc(pounds(p.price_pence))}</span></div>
+      ${isRoad ? `<div><span>Road permit (arranged by the company)</span><span>${esc(pounds(fee))}</span></div>` : ''}
+      <div class="total"><span>Total, paid to ${esc(opts.business_name)}</span><span>${esc(pounds(p.price_pence + fee))}</span></div>`;
+  };
+  size.addEventListener('change', refresh);
+  document.querySelectorAll('input[name="placement"]').forEach((r) => r.addEventListener('change', refresh));
+  refresh();
+
+  document.getElementById('bookForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const err = document.getElementById('bookErr');
+    const fail = (m) => { err.textContent = m; err.hidden = false; };
+    err.hidden = true;
+    const v = (id) => document.getElementById(id).value.trim();
+    if (!delivery.value) return fail(BOOKING_ERRORS.date_too_soon);
+    if (v('addr').length < 3) return fail(BOOKING_ERRORS.invalid_address);
+    if (!v('town')) return fail(BOOKING_ERRORS.invalid_town);
+    if (!/^[A-Z]{1,2}[0-9][A-Z0-9]?\s*[0-9][A-Z]{2}$/i.test(v('pc'))) return fail(BOOKING_ERRORS.invalid_postcode);
+    if (!v('cname')) return fail(BOOKING_ERRORS.invalid_name);
+    if (v('cphone').replace(/\D/g, '').length < 10) return fail(BOOKING_ERRORS.invalid_phone);
+
+    const btn = document.getElementById('bookBtn');
+    btn.disabled = true;
+    btn.textContent = 'Sending…';
+    const { error: bookErr } = await sb.rpc('create_skip_booking', {
+      p_listing_id: bookListing, p_size_yards: Number(size.value), p_placement: placement(),
+      p_delivery_date: delivery.value, p_address_line: v('addr'), p_town: v('town'), p_postcode: v('pc'),
+      p_contact_name: v('cname'), p_contact_phone: v('cphone'), p_access_notes: v('notes'),
+    });
+    if (bookErr) {
+      btn.disabled = false;
+      btn.textContent = 'Send booking request';
+      return fail(errorMessage(bookErr, BOOKING_ERRORS, 'Something went wrong. Please try again.'));
+    }
+    history.replaceState(null, '', '/account.html');
+    location.reload();
+  });
 }
 
 function jobCard(j, user) {
